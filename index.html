@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rejestr Ważeń Cynkowania</title>
+    <style>
+        body { font-family: sans-serif; margin: 10px; padding: 0; background-color: #f4f4f9; }
+        h2, h3 { color: #333; }
+        h2 { text-align: center; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; color: #555; }
+        input, select, textarea { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 4px; box-sizing: border-box; font-size: 16px; min-height: 48px; }
+        input.error, select.error, textarea.error { border-color: #dc3545; background-color: #f8d7da; }
+        button { width: 100%; padding: 15px; background-color: #28a745; color: white; border: none; border-radius: 4px; font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 8px; }
+        button.secondary { background-color: #007bff; }
+        button.info { background-color: #17a2b8; }
+        button.warning { background-color: #ffc107; color: #212529; padding: 8px 12px; font-size: 14px; width: auto; margin-top: 0; margin-right: 5px; }
+        button.danger { background-color: #dc3545; color: white; padding: 8px 12px; font-size: 14px; width: auto; margin-top: 0; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; background: white; }
+        th, td { border: 1px solid #ddd; padding: 10px; text-align: left; font-size: 14px; }
+        th { background-color: #007bff; color: white; }
+        .actions { margin-top: 15px; display: flex; gap: 8px; flex-direction: column; }
+        .dim-group { display: none; }
+        .summary-box { background: #e2e3e5; padding: 15px; border-radius: 4px; margin-top: 15px; display: none; }
+        .section-box { margin-top: 25px; border-top: 2px solid #ccc; padding-top: 15px; }
+        .reminder-banner { background-color: #fff3cd; border: 2px solid #ffecb5; color: #856404; padding: 15px; margin-bottom: 20px; border-radius: 4px; display: none; text-align: center; font-weight: bold; }
+        .footer-info {
+            background-color: #e2e3e5;
+            padding: 10px;
+            text-align: center;
+            border-top: 1px solid #ccc;
+            font-size: 12px;
+            color: #666;
+            margin-top: 30px;
+        }
+        @media print {
+            body { background-color: white; margin: 0; }
+            button, .form-group, .actions, h2, h3, .section-box, .no-print, .reminder-banner { display: none !important; }
+            table { margin-top: 0; width: 100%; }
+            th:last-child, td:last-child { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+<h2>Rejestr Ważeń</h2>
+
+<div id="monthlyReminder" class="reminder-banner">
+    ⚠️ PRZYPOMNIENIE MIESIĘCZNE: Sprawdź listę klientów i zamówień. Zweryfikuj, czy status wyjęcia/wydania na zewnątrz jest nadal aktualny!
+    <br>
+    <button onclick="resetMonthlyReminder()" style="width: auto; padding: 8px 16px; background-color: #856404; color: white; margin-top: 10px; font-size: 12px;">Potwierdzam weryfikację (Zresetuj na 30 dni)</button>
+</div>
+
+<!-- Sekcja zarządzania klientami -->
+<div class="form-group">
+    <label for="newClientName">Nowy Klient</label>
+    <input type="text" id="newClientName" placeholder="Wpisz nazwę nowego klienta">
+    <button class="info" type="button" onclick="saveClient()">Zapisz klienta</button>
+</div>
+
+<div class="form-group">
+    <label for="clientSelect">Wybierz klienta</label>
+    <select id="clientSelect">
+        <option value="">-- Wybierz klienta --</option>
+    </select>
+</div>
+
+<!-- Sekcja zarządzania kategoriami -->
+<div class="form-group">
+    <label for="newCategoryName">Nowa Kategoria Elementu</label>
+    <input type="text" id="newCategoryName" placeholder="Wpisz nazwę nowego elementu">
+    <button class="info" type="button" onclick="saveCategory()">Dodaj element</button>
+</div>
+
+<div class="form-group">
+    <label for="itemCategory">Kategoria elementu</label>
+    <select id="itemCategory" onchange="updateDimensionFields()"></select>
+</div>
+
+<div class="form-group" id="fillingGroup">
+    <label for="fillingType">Rodzaj wypełnienia</label>
+    <select id="fillingType">
+        <option value="Panel">Panel</option>
+        <option value="Sztachety">Sztachety</option>
+        <option value="Żaluzja">Żaluzja</option>
+        <option value="Blacha">Blacha</option>
+        <option value="Szyba">Szyba</option>
+        <option value="Siatka">Siatka</option>
+        <option value="Brak">Brak</option>
+    </select>
+</div>
+
+<!-- Pola wymiarów w cm -->
+<div id="dimLengthVol" class="dim-group">
+    <div class="form-group">
+        <label for="dimLength">Długość (cm)</label>
+        <input type="number" id="dimLength" placeholder="np. 200">
+    </div>
+    <div class="form-group">
+        <label for="dimVolume">Objętość (m³)</label>
+        <input type="number" id="dimVolume" step="0.001" placeholder="np. 0.05">
+    </div>
+</div>
+
+<div id="dim2" class="dim-group">
+    <div class="form-group">
+        <label for="dimWidth2">Szerokość (cm)</label>
+        <input type="number" id="dimWidth2" placeholder="np. 300">
+    </div>
+    <div class="form-group">
+        <label for="dimHeight2">Wysokość (cm)</label>
+        <input type="number" id="dimHeight2" placeholder="np. 150">
+    </div>
+</div>
+
+<div class="form-group">
+    <label for="quantity">Ilość sztuk</label>
+    <input type="number" id="quantity" min="0" value="" placeholder="Wpisz ilość">
+</div>
+
+<div class="form-group">
+    <label for="description">Dodatkowy opis</label>
+    <textarea id="description" placeholder="Wpisz dodatkowe uwagi"></textarea>
+</div>
+
+<div class="form-group">
+    <label for="weight">Waga (kg)</label>
+    <input type="number" id="weight" step="0.1" placeholder="Wpisz wagę w kg">
+</div>
+
+<div class="form-group">
+    <label for="acceptanceDate">Data przyjęcia do cynkowni</label>
+    <input type="date" id="acceptanceDate">
+</div>
+
+<div class="form-group">
+    <label for="deliveryDate">Data dostawy z cynkowni</label>
+    <input type="date" id="deliveryDate">
+</div>
+
+<button type="button" onclick="addEntry()">Zapisz</button>
+
+<!-- Podsumowanie całkowitej wagi dla konkretnej daty dostawy -->
+<div class="section-box">
+    <h3>Podsumowanie i eksport wg daty dostawy</h3>
+    <div class="form-group">
+        <label for="filterDeliveryDate">Wybierz datę dostawy z cynkowni</label>
+        <input type="date" id="filterDeliveryDate">
+        <button class="info" type="button" onclick="showSummaryByDeliveryDate()">Sprawdź po dacie</button>
+        <button class="secondary" type="button" onclick="exportQuick('date', 'print')">Drukuj / Zapisz jako PDF (dla daty)</button>
+        <button class="secondary" type="button" onclick="exportQuick('date', 'email')">Wyślij przefiltrowane na email (dla daty)</button>
+    </div>
+    <div id="deliverySummaryBox" class="summary-box"></div>
+</div>
+
+<!-- Podsumowanie i eksport wg klienta -->
+<div class="section-box">
+    <h3>Podsumowanie i eksport wg klienta</h3>
+    <div class="form-group">
+        <label for="filterClientSelect">Wybierz klienta</label>
+        <select id="filterClientSelect">
+            <option value="">-- Wybierz klienta --</option>
+        </select>
+        <button class="info" type="button" onclick="showSummaryByClient()">Sprawdź po kliencie</button>
+        <button class="secondary" type="button" onclick="exportQuick('client', 'print')">Drukuj / Zapisz jako PDF (dla klienta)</button>
+        <button class="secondary" type="button" onclick="exportQuick('client', 'email')">Wyślij przefiltrowane na email (dla klienta)</button>
+    </div>
+    <div id="clientSummaryBox" class="summary-box"></div>
+</div>
+
+<!-- Tabela Główna -->
+<table id="registryTable">
+    <thead>
+        <tr>
+            <th>Klient</th>
+            <th>Kategoria</th>
+            <th>Ilość</th>
+            <th>Wymiary / Objętość / Opis</th>
+            <th>Waga (kg)</th>
+            <th>Daty (Przyjęcie / Dostawa)</th>
+            <th class="no-print">Akcja</th>
+        </tr>
+    </thead>
+    <tbody></tbody>
+</table>
+
+<!-- Sekcja Eksportu łączonego -->
+<div class="section-box" style="border-top: 3px solid #007bff;">
+    <h3>Eksport zaawansowany (Klient + Data)</h3>
+    <div class="form-group">
+        <label for="exportClient">Filtruj klienta (opcjonalnie)</label>
+        <select id="exportClient">
+            <option value="">-- Wszyscy klienci --</option>
+        </select>
+    </div>
+    <div class="form-group">
+        <label for="exportDateType">Rodzaj daty</label>
+        <select id="exportDateType">
+            <option value="deliveryDate">Data dostawy</option>
+            <option value="acceptanceDate">Data przyjęcia</option>
+        </select>
+    </div>
+    <div class="form-group">
+        <label for="exportDate">Filtruj po dacie (opcjonalnie)</label>
+        <input type="date" id="exportDate">
+    </div>
+    <div class="actions">
+        <button class="secondary" type="button" onclick="exportCombined('print')">Drukuj / Zapisz jako PDF</button>
+        <button class="secondary" type="button" onclick="exportCombined('email')">Wyślij przefiltrowane na email</button>
+        <button type="button" onclick="clearData()" style="background-color: #dc3545;">Wyczyść wszystko</button>
+    </div>
+</div>
+
+<div class="footer-info">
+    Ostatnia weryfikacja statusów klientów: <span id="lastCheckDate">Nigdy</span>
+</div>
+
+<script>
+    const defaultCategories = ['Profile', 'Słupy', 'Rura', 'Słupy ze stopą', 'Elementy wiaty', 'Furtki', 'Bramy przesuwne', 'Bramy skrzydłowe', 'Balustrady schodowe', 'Balustrada balkonowa'];
+
+    document.addEventListener("DOMContentLoaded", () => {
+        populateClientSelects();
+        populateCategorySelect();
+        renderTable();
+        checkMonthlyReminder();
+        const today = new Date().toISOString().split('T')[0];
+        document.getElementById('acceptanceDate').value = today;
+        document.getElementById('deliveryDate').value = today;
+        document.getElementById('filterDeliveryDate').value = today;
+        updateDimensionFields();
+    });
+
+    function checkMonthlyReminder() {
+        const lastCheck = localStorage.getItem('galvanizingLastCheck');
+        const lastCheckSpan = document.getElementById('lastCheckDate');
+        const banner = document.getElementById('monthlyReminder');
+
+        if (lastCheck) {
+            lastCheckSpan.innerText = new Date(lastCheck).toLocaleDateString('pl-PL');
+            const checkTime = new Date(lastCheck).getTime();
+            const now = new Date().getTime();
+            const thirtyDaysInMs = 30 * 24 * 60 * 60 * 1000;
+
+            if (now - checkTime >= thirtyDaysInMs) {
+                banner.style.display = 'block';
+            } else {
+                banner.style.display = 'none';
+            }
+        } else {
+            lastCheckSpan.innerText = 'Nigdy (Wymagana weryfikacja)';
+            banner.style.display = 'block';
+        }
+    }
+
+    function resetMonthlyReminder() {
+        const now = new Date().toISOString();
+        localStorage.setItem('galvanizingLastCheck', now);
+        checkMonthlyReminder();
+        alert("Zaktualizowano datę weryfikacji. Przypomnienie pojawi się ponownie za 30 dni.");
+    }
+
+    function saveClient() {
+        const input = document.getElementById('newClientName');
+        const name = input.value.trim();
+        if (!name) return alert("Proszę wpisać nazwę klienta.");
+
+        let clients = JSON.parse(localStorage.getItem('galvanizingClients') || '[]');
+        if (!clients.includes(name)) {
+            clients.push(name);
+            clients.sort();
+            localStorage.setItem('galvanizingClients', JSON.stringify(clients));
+            input.value = '';
+            populateClientSelects();
+            alert("Klient został zapisany!");
+        } else {
+            alert("Ten klient już istnieje na liście.");
+        }
+    }
+
+    function saveCategory() {
+        const input = document.getElementById('newCategoryName');
+        const name = input.value.trim();
+        if (!name) return alert("Proszę wpisać nazwę kategorii.");
+
+        let categories = JSON.parse(localStorage.getItem('galvanizingCategories') || JSON.stringify(defaultCategories));
+        if (!categories.some(c => c.toLowerCase() === name.toLowerCase())) {
+            categories.push(name);
+            localStorage.setItem('galvanizingCategories', JSON.stringify(categories));
+            input.value = '';
+            populateCategorySelect();
+            alert("Kategoria została dodana!");
+        } else {
+            alert("Ta kategoria już istnieje na liście.");
+        }
+    }
+
+    function populateClientSelects() {
+        const selects = ['clientSelect', 'filterClientSelect', 'exportClient'];
+        const currentValues = selects.map(id => document.getElementById(id).value);
+        let clients = JSON.parse(localStorage.getItem('galvanizingClients') || '[]');
+
+        selects.forEach((id, index) => {
+            const el = document.getElementById(id);
+            el.innerHTML = id === 'exportClient' 
+                ? '<option value="">-- Wszyscy klienci --</option>' 
+                : '<option value="">-- Wybierz klienta --</option>';
+
+            clients.forEach(client => {
+                const opt = document.createElement('option');
+                opt.value = client;
+                opt.textContent = client;
+                if (client === currentValues[index]) opt.selected = true;
+                el.appendChild(opt);
+            });
+        });
+    }
+
+    function populateCategorySelect() {
+        const select = document.getElementById('itemCategory');
+        const current = select.value;
+        let categories = JSON.parse(localStorage.getItem('galvanizingCategories') || JSON.stringify(defaultCategories));
+        select.innerHTML = '';
+
+        categories.forEach(cat => {
+            const opt = document.createElement('option');
+            opt.value = cat;
+            opt.textContent = cat;
+            if (cat === current) opt.selected = true;
+            select.appendChild(opt);
+        });
+        updateDimensionFields();
+    }
+
+    function updateDimensionFields() {
+        const category = document.getElementById('itemCategory').value;
+        const fillingGroup = document.getElementById('fillingGroup');
+        const dimLengthVol = document.getElementById('dimLengthVol');
+        const dim2 = document.getElementById('dim2');
+
+        dimLengthVol.style.display = 'none';
+        dim2.style.display = 'none';
+
+        if (['Profile', 'Słupy', 'Rura', 'Słupy ze stopą', 'Elementy wiaty'].includes(category)) {
+            fillingGroup.style.display = 'none';
+            document.getElementById('fillingType').value = 'Nie dotyczy';
+            dimLengthVol.style.display = 'block';
+        } else {
+            fillingGroup.style.display = 'block';
+            if (document.getElementById('fillingType').value === 'Nie dotyczy') {
+                document.getElementById('fillingType').selectedIndex = 0;
+            }
+            dim2.style.display = 'block';
+        }
+    }
+
+    function clearFormFields() {
+        document.getElementById('quantity').value = '';
+        document.getElementById('description').value = '';
+        document.getElementById('weight').value = '';
+        document.getElementById('clientSelect').selectedIndex = 0;
+        document.getElementById('itemCategory').selectedIndex = 0;
+        updateDimensionFields();
+    }
+
+    function addEntry() {
+        const clientSelect = document.getElementById('clientSelect');
+        const categorySelect = document.getElementById('itemCategory');
+        const quantityInput = document.getElementById('quantity');
+        const weightInput = document.getElementById('weight');
+        const acceptanceDateInput = document.getElementById('acceptanceDate');
+        const deliveryDateInput = document.getElementById('deliveryDate');
+        
+        const client = clientSelect.value;
+        const category = categorySelect.value;
+        const filling = document.getElementById('fillingType').value;
+        const quantity = quantityInput.value.trim();
+        const description = document.getElementById('description').value.trim();
+        const weight = weightInput.value.trim();
+        const acceptanceDate = acceptanceDateInput.value;
+        const deliveryDate = deliveryDateInput.value;
+
+        // Reset stylów błędów
+        [clientSelect, categorySelect, quantityInput, weightInput, acceptanceDateInput, deliveryDateInput].forEach(el => {
+            el.classList.remove('error');
+        });
+
+        let hasError = false;
+
+        if (!client) { clientSelect.classList.add('error'); hasError = true; }
+        if (!category) { categorySelect.classList.add('error'); hasError = true; }
+        if (quantity === "" || parseInt(quantity) < 0) { quantityInput.classList.add('error'); hasError = true; }
+        if (weight === "" || parseFloat(weight) <= 0) { weightInput.classList.add('error'); hasError = true; }
+        if (!acceptanceDate) { acceptanceDateInput.classList.add('error'); hasError = true; }
+        if (!deliveryDate) { deliveryDateInput.classList.add('error'); hasError = true; }
+
+        if (hasError) {
+            alert("Proszę poprawnie wypełnić wszystkie wymagane pola oznaczone na czerwono.");
+            return;
+        }
+
+        let dimensionsText = "";
+        const catUsingLengthVol = ['Profile', 'Słupy', 'Rura', 'Słupy ze stopą', 'Elementy wiaty'].includes(category);
+
+        if (catUsingLengthVol) {
+            const l = document.getElementById('dimLength').value.trim() || "/";
+            const v = document.getElementById('dimVolume').value.trim() || "/";
+            dimensionsText = `Dł: ${l} cm / Obj: ${v} m³`;
+            document.getElementById('dimLength').value = '';
+            document.getElementById('dimVolume').value = '';
+        } else {
+            const w = document.getElementById('dimWidth2').value.trim() || "/";
+            const h = document.getElementById('dimHeight2').value.trim() || "/";
+            dimensionsText = `${w}/${h}/- cm (${filling})`;
+            document.getElementById('dimWidth2').value = '';
+            document.getElementById('dimHeight2').value = '';
+        }
+
+        const entry = {
+            id: Date.now().toString(),
+            client, category, quantity: parseInt(quantity), filling, description, dimensionsText, weight: parseFloat(weight), acceptanceDate, deliveryDate
+        };
+
+        let data = JSON.parse(localStorage.getItem('galvanizingData') || '[]');
+        data.push(entry);
+        localStorage.setItem('galvanizingData', JSON.stringify(data));
+
+        clearFormFields();
+        renderTable();
+        alert("Ważenie zostało zapisane!");
+    }
+
+    function editEntry(id) {
+        let data = JSON.parse(localStorage.getItem('galvanizingData') || '[]');
+        const index = data.findIndex(item => item.id === id);
+        if (index === -1) return;
+
+        const newClient = prompt("Edytuj klienta:", data[index].client);
+        if (newClient !== null && newClient.trim() !== "") data[index].client = newClient.trim();
+
+        const newCategory = prompt("Edytuj kategorię:", data[index].category);
+        if (newCategory !== null && newCategory.trim() !== "") data[index].category = newCategory.trim();
+
+        const newQuantity = prompt("Edytuj ilość sztuk:", data[index].quantity);
+        if (newQuantity !== null && !isNaN(newQuantity) && newQuantity.trim() !== "") data[index].quantity = parseInt(newQuantity);
+
+        const newWeight = prompt("Edytuj wagę (kg):", data[index].weight);
+        if (newWeight !== null && !isNaN(newWeight) && newWeight.trim() !== "") data[index].weight = parseFloat(newWeight);
+
+        const newDimensions = prompt("Edytuj wymiary / objętość:", data[index].dimensionsText);
+        if (newDimensions !== null && newDimensions.trim() !== "") data[index].dimensionsText = newDimensions.trim();
+
+        const newDescription = prompt("Edytuj dodatkowy opis (zostaw puste, aby usunąć):", data[index].description || "");
+        if (newDescription !== null) data[index].description = newDescription.trim();
+
+        const newAcceptanceDate = prompt("Edytuj datę przyjęcia (YYYY-MM-DD):", data[index].acceptanceDate);
+        if (newAcceptanceDate !== null && newAcceptanceDate.trim() !== "") data[index].acceptanceDate = newAcceptanceDate.trim();
+
+        const newDeliveryDate = prompt("Edytuj datę dostawy (YYYY-MM-DD):", data[index].deliveryDate);
+        if (newDeliveryDate !== null && newDeliveryDate.trim() !== "") data[index].deliveryDate = newDeliveryDate.trim();
+
+        localStorage.setItem('galvanizingData', JSON.stringify(data));
+        renderTable();
+    }
+
+    function deleteEntry(id) {
+        if (!confirm("Czy na pewno chcesz usunąć ten wpis?")) return;
+        let data = JSON.parse(localStorage.getItem('galvanizingData') || '[]');
+        data = data.filter(item => item.id !== id);
+        localStorage.setItem('galvanizingData', JSON.stringify(data));
+        renderTable();
+    }
+
+    function renderTable(customData = null) {
+        const data = customData || JSON.parse(localStorage.getItem('galvanizingData') || '[]');
+        const tbody = document.querySelector('#registryTable tbody');
+        tbody.innerHTML = '';
+
+        if (data.length === 0) return;
+
+        data.forEach(item => {
+            const row = tbody.insertRow();
+            let infoText = item.dimensionsText;
+            if (item.description) infoText += ` | Uwagi: ${item.description}`;
+
+            row.insertCell(0).innerText = item.client;
+            row.insertCell(1).innerText = item.category;
+            row.insertCell(2).innerText = item.quantity + " szt.";
+            row.insertCell(3).innerText = infoText;
+            row.insertCell(4).innerText = item.weight.toFixed(1) + " kg";
+            row.insertCell(5).innerText = `${item.acceptanceDate} / ${item.deliveryDate}`;
+
+            const actionCell = row.insertCell(6);
+            actionCell.className = 'no-print';
+
+            const editBtn = document.createElement('button');
+            editBtn.className = 'warning';
+            editBtn.innerText = 'Edytuj';
+            editBtn.onclick = () => editEntry(item.id);
+            actionCell.appendChild(editBtn);
+
+            const deleteBtn = document.createElement('button');
+            deleteBtn.className = 'danger';
+            deleteBtn.innerText = 'Usuń';
+            deleteBtn.onclick = () => deleteEntry(item.id);
+            actionCell.appendChild(deleteBtn);
+        });
+    }
+
+    function showSummaryByDeliveryDate() {
+        const targetDate = document.getElementById('filterDeliveryDate').value;
+        const data = JSON.parse(localStorage.getItem('galvanizingData') || '[]');
+        const box = document.getElementById('deliverySummaryBox');
+
+        if (!targetDate) return alert("Wybierz datę do sprawdzenia.");
+
+        const filtered = data.filter(item => item.deliveryDate === targetDate);
+        if (filtered.length === 0) {
+            box.innerHTML = `<strong>Brak dostaw dla daty: ${targetDate}</strong>`;
+            box.style.display = 'block';
+            return;
+        }
+
+        let dayTotalWeight = 0;
+        let dayTotalPieces = 0;
+        let html = `<strong>Raport dostaw na dzień: ${targetDate}</strong><ul>`;
+
+        filtered.forEach(item => {
+            html += `<li>${item.client}: ${item.category} (${item.quantity} szt., ${item.dimensionsText}) - ${item.weight} kg</li>`;
+            dayTotalWeight += item.weight;
+            dayTotalPieces += item.quantity;
+        });
+
+        html += `</ul><strong>Łącznie dla tego dnia: ${dayTotalPieces} szt., ${dayTotalWeight.toFixed(1)} kg</strong>`;
+        box.innerHTML = html;
+        box.style.display = 'block';
+    }
+
+    function showSummaryByClient() {
+        const targetClient = document.getElementById('filterClientSelect').value;
+        const data = JSON.parse(localStorage.getItem('galvanizingData') || '[]');
+        const box = document.getElementById('clientSummaryBox');
+
+        if (!targetClient) return alert("Proszę wybrać klienta z listy.");
+
+        const filtered = data.filter(item => item.client === targetClient);
+        if (filtered.length === 0) {
+            box.innerHTML = `<strong>Brak wpisów dla klienta: ${targetClient}</strong>`;
+            box.style.display = 'block';
+            return;
+        }
+
+        let clientTotalWeight = 0;
+        let clientTotalPieces = 0;
+        let html = `<strong>Podsumowanie dla klienta: ${targetClient}</strong><ul>`;
+
+        filtered.forEach(item => {
+            html += `<li>Kategoria: ${item.category} (${item.quantity} szt.) - ${item.weight} kg (dostawa: ${item.deliveryDate})</li>`;
+            clientTotalWeight += item.weight;
+            clientTotalPieces += item.quantity;
+        });
+
+        html += `</ul><strong>Łącznie dla tego klienta: ${clientTotalPieces} szt., ${clientTotalWeight.toFixed(1)} kg</strong>`;
+        box.innerHTML = html;
+        box.style.display = 'block';
+    }
+
+    function executeExport(filteredData, action, title) {
+        if (filteredData.length === 0) return alert("Brak danych spełniających wybrane kryteria.");
+
+        if (action === 'print') {
+            renderTable(filteredData);
+            window.print();
+            renderTable();
+        } else if (action === 'email') {
+            let bodyText = `${title}%0A%0A`;
+            let totalW = 0;
+            let totalP = 0;
+
+            filteredData.forEach(item => {
+                const desc = item.description ? ` | Uwagi: ${item.description}` : '';
+                bodyText += `- ${item.client}: ${item.category} (${item.quantity} szt., ${item.dimensionsText}${desc}, przyjęcie: ${item.acceptanceDate}, dostawa: ${item.deliveryDate}) - ${item.weight} kg%0A`;
+                totalW += item.weight;
+                totalP += item.quantity;
+            });
+
+            bodyText += `%0ASUMA: ${totalP} szt., ${totalW.toFixed(1)} kg`;
+            window.location.href = `mailto:?subject=${encodeURIComponent(title)}&body=${bodyText}`;
+        }
+    }
+
+    function exportQuick(type, action) {
+        const data = JSON.parse(localStorage.getItem('galvanizingData') || '[]');
+        if (type === 'date') {
+            const targetDate = document.getElementById('filterDeliveryDate').value;
+            if (!targetDate) return alert("Wybierz datę dostawy.");
+            const filtered = data.filter(item => item.deliveryDate === targetDate);
+            executeExport(filtered, action, `Zestawienie Ważeń - Data dostawy: ${targetDate}`);
+        } else if (type === 'client') {
+            const targetClient = document.getElementById('filterClientSelect').value;
+            if (!targetClient) return alert("Proszę wybrać klienta z listy.");
+            const filtered = data.filter(item => item.client === targetClient);
+            executeExport(filtered, action, `Zestawienie Ważeń - Klient: ${targetClient}`);
+        }
+    }
+
+    function exportCombined(action) {
+        const data = JSON.parse(localStorage.getItem('galvanizingData') || '[]');
+        const clientFilter = document.getElementById('exportClient').value;
+        const dateTypeFilter = document.getElementById('exportDateType').value;
+        const dateFilter = document.getElementById('exportDate').value;
+
+        const filtered = data.filter(item => {
+            const matchesClient = !clientFilter || item.client === clientFilter;
+            const matchesDate = !dateFilter || item[dateTypeFilter] === dateFilter;
+            return matchesClient && matchesDate;
+        });
+
+        executeExport(filtered, action, "Zestawienie Ważeń Cynkowania (Filtrowane)");
+    }
+
+    function clearData() {
+        if (confirm("Czy na pewno chcesz wyczyścić wszystkie dane?")) {
+            localStorage.removeItem('galvanizingData');
+            localStorage.removeItem('galvanizingClients');
+            localStorage.removeItem('galvanizingCategories');
+            populateClientSelects();
+            populateCategorySelect();
+            renderTable();
+            document.getElementById('deliverySummaryBox').style.display = 'none';
+            document.getElementById('clientSummaryBox').style.display = 'none';
+        }
+    }
+</script>
+
+</body>
+</html>
